@@ -820,6 +820,7 @@ dependencies = [
  "macro-schema",
  "macro-schema-core",
  "micromath",
+ "nostd-urlencoded",
  "png 0.18.1",
  "portable-atomic",
  "postcard",
@@ -2845,6 +2846,12 @@ name = "new_debug_unreachable"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
+
+[[package]]
+name = "nostd-urlencoded"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a6eaeba3e2873a9bfbcdf85c964bdb03cde9bac51a6e41e35351d1a988e49849"
 
 [[package]]
 name = "nu-ansi-term"

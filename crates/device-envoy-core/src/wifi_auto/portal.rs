@@ -2,6 +2,7 @@ use core::fmt::Write;
 use core::ops::{Deref, DerefMut};
 
 use heapless::{String, index_map::FnvIndexMap};
+use nostd_urlencoded::Encoded;
 
 use super::WifiCredentials;
 
@@ -231,20 +232,30 @@ pub fn parse_post<E>(
 
     for param in body.split('&') {
         if let Some((key, value)) = param.split_once('=') {
-            let decoded_key = url_decode::<32>(key);
-            let decoded_value = url_decode::<256>(value);
-            params
-                .insert(decoded_key.clone(), decoded_value.clone())
+            // A key or value that is too long or not UTF-8 makes the form malformed.
+            let mut key_bytes = [0; 32];
+            let mut value_bytes = [0; 256];
+            let decoded_key = Encoded::new(key.as_bytes())
+                .decode_str(&mut key_bytes)
                 .ok()?;
-            match decoded_key.as_str() {
+            let decoded_value = Encoded::new(value.as_bytes())
+                .decode_str(&mut value_bytes)
+                .ok()?;
+            params
+                .insert(
+                    FormKey::try_from(decoded_key).ok()?,
+                    FormValue::try_from(decoded_value).ok()?,
+                )
+                .ok()?;
+            match decoded_key {
                 "ssid" => {
-                    ssid.push_str(&decoded_value).ok()?;
+                    ssid.push_str(decoded_value).ok()?;
                 }
                 "password" => {
-                    submitted_password.push_str(&decoded_value).ok()?;
+                    submitted_password.push_str(decoded_value).ok()?;
                 }
                 "keep_saved_password" => {
-                    keep_saved_password = decoded_value.as_str() == "1";
+                    keep_saved_password = decoded_value == "1";
                 }
                 _ => {}
             }
@@ -397,35 +408,6 @@ pub fn generate_config_page<E>(
         .expect("page HTML exceeds capacity");
 
     page
-}
-
-fn url_decode<const N: usize>(input: &str) -> heapless::String<N> {
-    let mut output = heapless::String::<N>::new();
-    let mut chars = input.chars();
-
-    while let Some(character) = chars.next() {
-        if character == '+' {
-            output.push(' ').expect("decoded URL exceeds capacity");
-        } else if character == '%' {
-            if let (Some(high), Some(low)) = (chars.next(), chars.next())
-                && let (Some(high_digit), Some(low_digit)) = (high.to_digit(16), low.to_digit(16))
-            {
-                #[allow(clippy::cast_possible_truncation)]
-                let byte = ((high_digit << 4) | low_digit) as u8;
-                if let Ok(decoded) = core::str::from_utf8(&[byte]) {
-                    output
-                        .push_str(decoded)
-                        .expect("decoded URL exceeds capacity");
-                }
-            }
-        } else {
-            output
-                .push(character)
-                .expect("decoded URL exceeds capacity");
-        }
-    }
-
-    output
 }
 
 fn escape_html<const N: usize>(value: &str) -> heapless::String<N> {

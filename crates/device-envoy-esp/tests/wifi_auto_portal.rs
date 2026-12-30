@@ -15,6 +15,25 @@ fn parse_post_decodes_credentials() {
 }
 
 #[test]
+fn parse_post_decodes_non_ascii_credentials() {
+    let request =
+        "POST / HTTP/1.1\r\nHost: 192.168.4.1\r\n\r\nssid=Caf%C3%A9&password=gr%C3%BC%C3%9Fe";
+    let wifi_credentials = parse_post::<device_envoy_esp::Error>(request, None, &[])
+        .expect("valid credentials expected");
+
+    assert_eq!(wifi_credentials.ssid.as_str(), "Café");
+    assert_eq!(wifi_credentials.password.as_str(), "grüße");
+}
+
+#[test]
+fn parse_post_rejects_oversized_value() {
+    let mut request = String::from("POST / HTTP/1.1\r\nHost: 192.168.4.1\r\n\r\nssid=Office&note=");
+    request.push_str(&"a".repeat(300));
+
+    assert!(parse_post::<device_envoy_esp::Error>(&request, None, &[]).is_none());
+}
+
+#[test]
 fn parse_post_applies_custom_field_parsing() {
     let timezone_field_static = Box::leak(Box::new(TimezoneField::new_static()));
     let timezone_field = TimezoneField::new(timezone_field_static);

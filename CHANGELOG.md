@@ -6,6 +6,10 @@
   dependencies, and make `portable-atomic` optional, enabled by the `wifi`
   feature that uses it. Flagged by Cargo's `unused_dependencies` lint in Rust
   1.100.
+- `wifi_auto`: the captive portal form keeps non-ASCII characters in the SSID,
+  password and custom fields (`Café` used to arrive as `Caf`), and a field
+  that is too long is rejected instead of panicking. Decoding now uses the
+  `nostd-urlencoded` crate.
 
 ## 0.3.1
 
